@@ -1,0 +1,16 @@
+# Python dependencies for Machine_Learning_Approach_to_Microstructure_Signals.ipynb
+# Generated from the notebook's actual imports.
+# Versions are left unpinned: the notebook was developed on Google Colab and the
+# exact library versions are not recorded in its metadata. Pin these to your
+# environment if you need an exact reproduction.
+
+pandas
+numpy
+pyarrow          # required by pandas.read_parquet
+matplotlib
+seaborn
+scikit-learn
+xgboost
+imbalanced-learn  # provides imblearn (SMOTE, RandomUnderSampler)
+shap
+statsmodels       # statsmodels.stats.proportion.proportion_confint
