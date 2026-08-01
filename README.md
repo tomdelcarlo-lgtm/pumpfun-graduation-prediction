@@ -45,7 +45,7 @@ The notebook `notebooks/Machine_Learning_Approach_to_Microstructure_Signals.ipyn
 
 ## Results
 
-> All metrics are taken verbatim from the notebook's executed output cells. Precision is the primary metric. **RQ1–RQ3 metrics are reported on the validation set** at the default 0.50 threshold; **RQ4 and the final model are reported on the held-out test set.**
+> All metrics are copied **verbatim** from the notebook's executed output cells — not rounded, reconciled, or reconstructed. **Precision is the primary metric** and every research question is judged against it. RQ1–RQ3 are compared on the **validation set** at the default 0.50 threshold; RQ4 threshold selection is done on the **validation set** and then evaluated on the **held-out test set**. The complete, authoritative figures appear in the [Consolidated model performance summary](#consolidated-model-performance-summary) below.
 
 **RQ1 — Predictability vs. baseline (validation, threshold 0.50).** First-30-minute activity predicts graduation far better than chance.
 
@@ -54,7 +54,7 @@ The notebook `notebooks/Machine_Learning_Approach_to_Microstructure_Signals.ipyn
 | Simple Baseline (stratified) | 0.009 | 0.009 | 0.009 | 1 | 115 | 116 |
 | Logistic Regression | **0.779** | 0.573 | 0.660 | 67 | 19 | 50 |
 
-Precision gain over the baseline: **+0.770**.
+**→ RQ1 answer: yes.** Precision rises from the baseline's 0.009 to **0.779** (a **+0.770** gain). First-30-minute microstructure carries a strong, learnable graduation signal.
 
 **RQ2 — XGBoost vs. Logistic Regression (validation, threshold 0.50).** XGBoost improves on the linear baseline.
 
@@ -63,23 +63,27 @@ Precision gain over the baseline: **+0.770**.
 | Logistic Regression | 0.779 | 0.573 | 0.660 | 67 | 19 | 50 |
 | XGBoost | **0.815** | 0.641 | 0.718 | 75 | 17 | 42 |
 
-Precision gain: **+0.036**.
+**→ RQ2 answer: yes.** XGBoost's precision (**0.815**) exceeds logistic regression's (0.779), a **+0.036** gain, while also improving recall and F1.
 
-**RQ3 — SMOTE (validation, threshold 0.50).** SMOTE raises recall but **hurts precision** — the opposite of the study's objective.
+**RQ3 — SMOTE (validation, threshold 0.50).** This is a **negative finding**, reported as such: SMOTE raises recall but **lowers precision**, which is the opposite of the study's objective.
 
 | Model | Precision | Recall | F1 | TP | FP | FN |
 |---|---|---|---|---|---|---|
 | XGBoost (no SMOTE) | **0.815** | 0.641 | 0.718 | 75 | 17 | 42 |
 | XGBoost + SMOTE | 0.591 | 0.778 | 0.672 | 91 | 63 | 26 |
 
-Precision change: **−0.224**. SMOTE was therefore **not** adopted for the final model.
+**→ RQ3 answer: no.** SMOTE lifts recall (0.641 → 0.778) but **cuts precision by 0.224** (0.815 → 0.591) as false positives jump from 17 to 63. Because precision is the primary metric, SMOTE was **rejected** for the final model. A result that contradicts the hypothesis is still a result.
 
-**RQ4 — Threshold tuning (test set).** A validation-selected threshold of **0.98** raises test precision substantially by cutting false positives from 15 to 1.
+**RQ4 — Threshold tuning.** A threshold of **0.98**, selected on the validation set, was then evaluated on the held-out **test set**, where it raises precision by cutting false positives from 15 to 1.
 
-| Threshold | Precision | Recall | F1 | TP | FP | FN |
-|---|---|---|---|---|---|---|
-| Default 0.50 | 0.842 | 0.684 | 0.755 | 80 | 15 | 37 |
-| Tuned 0.98 | **0.983** | 0.504 | 0.667 | 59 | 1 | 58 |
+| Dataset | Threshold | Precision | Recall | F1 | TP | FP | FN |
+|---|---|---|---|---|---|---|---|
+| Validation | Default 0.50 | 0.815 | 0.641 | 0.718 | 75 | 17 | 42 |
+| Validation | Tuned 0.98 | **0.939** | 0.530 | 0.678 | 62 | 4 | 55 |
+| Test | Default 0.50 | 0.842 | 0.684 | 0.755 | 80 | 15 | 37 |
+| Test | Tuned 0.98 | **0.983** | 0.504 | 0.667 | 59 | 1 | 58 |
+
+**→ RQ4 answer: yes.** Raising the threshold to 0.98 improves precision on the test set from 0.842 to **0.983**. **The trade-off is recall:** at this operating point test recall falls from 0.684 to **0.504** — the model catches roughly half as many extra graduates in exchange for near-zero false positives, so the precision figure should not be read in isolation.
 
 **Final model — Hyperparameter-optimized XGBoost (test set).** GridSearchCV (48 configurations × 5-fold CV = 240 fits) selected `max_depth=3, learning_rate=0.03, n_estimators=100, subsample=0.8, colsample_bytree=1.0` (best mean CV precision **0.945**, std 0.048). With a validation-selected threshold of **0.74**, the model on the untouched test set achieves:
 
@@ -92,6 +96,28 @@ Precision change: **−0.224**. SMOTE was therefore **not** adopted for the fina
 Test confusion matrix: **53 true positives, 0 false positives, 64 false negatives, 6,283 true negatives.** In other words, on the held-out test set every token the final model flagged as a graduate did in fact graduate, at the cost of missing roughly half of all graduates — an intentional precision-over-recall posture for the surveillance use case. The wide recall interval and the modest positive count are consequences of the rare-event setting and are discussed as limitations in the notebook.
 
 **SHAP interpretation.** SHAP values (2,000 observations, 12 predictors) confirm the EDA: early **volume, trade count, and unique-buyer** features dominate the model's decisions, while `launch_hour_utc` and `launch_dayofweek` contribute almost nothing — graduation is driven by token-specific market microstructure, not calendar timing.
+
+### Consolidated model performance summary
+
+The table below is reproduced **verbatim** from the notebook's own consolidated results cell — it is the authoritative record of every model, dataset split, and threshold evaluated in the study. All figures above are drawn from these rows.
+
+| Stage | Dataset | Model | Threshold Type | Threshold | Precision | Recall | F1 | TP | FP | FN | TN |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| RQ1 | Validation | Simple Baseline | Default | 0.50 | 0.009 | 0.009 | 0.009 | 1 | 115 | 116 | 6168 |
+| RQ1 | Validation | Logistic Regression | Default | 0.50 | 0.779 | 0.573 | 0.660 | 67 | 19 | 50 | 6264 |
+| RQ2 | Validation | Logistic Regression | Default | 0.50 | 0.779 | 0.573 | 0.660 | 67 | 19 | 50 | 6264 |
+| RQ2 | Validation | XGBoost | Default | 0.50 | 0.815 | 0.641 | 0.718 | 75 | 17 | 42 | 6266 |
+| RQ3 | Validation | XGBoost without SMOTE | Default | 0.50 | 0.815 | 0.641 | 0.718 | 75 | 17 | 42 | 6266 |
+| RQ3 | Validation | XGBoost with SMOTE | Default | 0.50 | 0.591 | 0.778 | 0.672 | 91 | 63 | 26 | 6220 |
+| RQ4 — Threshold Selection | Validation | Untuned XGBoost | Default | 0.50 | 0.815 | 0.641 | 0.718 | 75 | 17 | 42 | 6266 |
+| RQ4 — Threshold Selection | Validation | Untuned XGBoost | Tuned | 0.98 | 0.939 | 0.530 | 0.678 | 62 | 4 | 55 | 6279 |
+| RQ4 — Preliminary Evaluation | Test | Untuned XGBoost | Default | 0.50 | 0.842 | 0.684 | 0.755 | 80 | 15 | 37 | 6268 |
+| RQ4 — Preliminary Evaluation | Test | Untuned XGBoost | Tuned | 0.98 | 0.983 | 0.504 | 0.667 | 59 | 1 | 58 | 6282 |
+| Hyperparameter Tuning | Validation | Optimized XGBoost | Default | 0.50 | 0.893 | 0.641 | 0.746 | 75 | 9 | 42 | 6274 |
+| Optimized Threshold Selection | Validation | Optimized XGBoost | Default | 0.50 | 0.893 | 0.641 | 0.746 | 75 | 9 | 42 | 6274 |
+| Optimized Threshold Selection | Validation | Optimized XGBoost | Tuned | 0.74 | 0.968 | 0.513 | 0.670 | 60 | 2 | 57 | 6281 |
+| Final Evaluation | Test | Optimized XGBoost | Default | 0.50 | 0.932 | 0.590 | 0.723 | 69 | 5 | 48 | 6278 |
+| Final Evaluation | Test | Optimized XGBoost | Tuned | 0.74 | 1.000 | 0.453 | 0.624 | 53 | 0 | 64 | 6283 |
 
 ## Repository structure
 
